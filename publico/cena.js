@@ -38,6 +38,7 @@
     const leque = um('.leque', abre);
     const mm = gsap.matchMedia();
     let fim = null;
+    let cartasAbertas = 0.68;
     mm.add({ largo: '(min-width: 761px)', estreito: '(max-width: 760px)' }, (contexto) => {
       const largo = contexto.conditions.largo;
       const cartas = todos('.carta', leque).filter((c) => getComputedStyle(c).display !== 'none');
@@ -60,7 +61,11 @@
       const comeco = { x: () => (largo ? L() * 0.755 : L() / 2), y: () => (largo ? A() * 0.53 : fimDoTexto() + pacote.offsetHeight / 2), rotation: largo ? 9 : 5, scale: 1 };
       const aberto = () => (largo ? 1.12 : Math.min(L() * 0.6, (A() * 0.62) / alto) / pacote.offsetWidth);
       gsap.set(cartas, { x: () => L() / 2, y: () => A() * 0.6, scale: 0.62, rotation: 0 });
-      const t = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: abre, start: 'top top', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true } });
+      const t = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: abre, start: 'top top', end: 'bottom bottom', scrub: largo ? 0.6 : 1.1, invalidateOnRefresh: true } });
+      // No celular a abertura ocupa mais rolagem (400svh no estilo.css), senão uma passada de dedo atravessa tudo.
+      // A saída das cartas, depois de 1.08, continua com o mesmo tamanho: a próxima parte entra no mesmo ponto
+      const passo = largo ? 1 : 0.54;
+      const saida = (x) => 1.08 + (x - 1.08) * passo;
       t.to('.abre-texto', { autoAlpha: 0, y: -70, duration: 0.14 }, 0)
         .fromTo(pacote, comeco, { x: () => L() / 2, y: () => A() * 0.56, rotation: 0, scale: aberto, duration: 0.24, ease: 'power2.inOut' }, 0)
         .set(leque, { visibility: 'visible' }, 0.24)
@@ -86,11 +91,12 @@
         .to('.leque h2', { opacity: 1, duration: 0.1 }, 0.74)
         .to(luz, { forca: 0.3, duration: 0.2 }, 0.62)
         // As cartas recuam para o fundo enquanto a próxima parte sobe na frente delas: uma cena entra na outra
-        .to(luz, { forca: 0.06, duration: 0.2 }, 1.08)
-        .to(cartas, { y: `-=${A() * 0.1}`, scale: 0.72, duration: 0.24, stagger: 0.012, ease: 'power1.in' }, 1.1)
-        .to('.leque-cartas', { autoAlpha: 0, duration: 0.2, ease: 'power1.in' }, 1.13)
-        .to('.leque h2', { opacity: 0, y: -50, duration: 0.2 }, 1.08)
-        .to({}, { duration: 0.04 }, 1.44);
+        .to(luz, { forca: 0.06, duration: 0.2 * passo }, 1.08)
+        .to(cartas, { y: `-=${A() * 0.1}`, scale: 0.72, duration: 0.24 * passo, stagger: 0.012 * passo, ease: 'power1.in' }, saida(1.1))
+        .to('.leque-cartas', { autoAlpha: 0, duration: 0.2 * passo, ease: 'power1.in' }, saida(1.13))
+        .to('.leque h2', { opacity: 0, y: -50, duration: 0.2 * passo }, 1.08)
+        .to({}, { duration: 0.04 * passo }, saida(1.44));
+      cartasAbertas = 1.006 / t.duration();
       // Os outros boosters passam pela câmera quando o pacote vem para o centro. Quanto mais perto, mais rápido
       for (const [s, x, y, escala] of [['.voa2', 0.3, -0.35, 1.5], ['.voa3', -0.35, 0.3, 1.4], ['.voa4', 0.45, 0.25, 1.9]]) {
         if (um(s, abre)) t.to(s, { x: () => L() * x, y: () => A() * y, scale: escala, autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0);
@@ -103,6 +109,8 @@
       const ry = gsap.quickTo(gira, 'rotationY', { duration: 0.6 });
       const camadas = todos('.voa img', abre).map((img, i) => [[-26, -14, -70][i], gsap.quickTo(img, 'x', { duration: 0.9 }), gsap.quickTo(img, 'y', { duration: 0.9 })]);
       const mover = (e) => {
+        // O pacote acompanha o mouse. No toque, ele giraria junto com o dedo que está rolando a página
+        if (e.pointerType === 'touch') return;
         const dx = e.clientX / innerWidth - 0.5;
         const dy = e.clientY / innerHeight - 0.5;
         camadas.forEach(([z, x, y]) => {
@@ -120,8 +128,8 @@
         palco.style.removeProperty('--pw');
       };
     });
-    const aberto = () => fim.start + (fim.end - fim.start) * 0.68;
-    const abrir = () => fim && lenis.scrollTo(aberto(), { duration: 2.6 });
+    const aberto = () => fim.start + (fim.end - fim.start) * cartasAbertas;
+    const abrir = () => fim && lenis.scrollTo(aberto(), { duration: innerWidth > 760 ? 2.6 : 3.6 });
     um('[data-abrir]', abre).addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -129,7 +137,7 @@
     });
     // Quem navega pelo teclado chega às cartas antes de rolar: o pacote abre sozinho
     leque.addEventListener('focusin', () => {
-      if (fim && (fim.progress < 0.58 || fim.progress > 0.76)) lenis.scrollTo(aberto(), { immediate: true });
+      if (fim && (fim.progress < cartasAbertas - 0.1 || fim.progress > cartasAbertas + 0.08)) lenis.scrollTo(aberto(), { immediate: true });
     });
   }
 
@@ -139,7 +147,11 @@
     if (!tela) return;
     const trilho = um('.conversa-trilho', tela);
     tela.style.overflow = 'hidden';
-    gsap.fromTo(trilho, { y: 0 }, { y: () => Math.min(0, tela.clientHeight - trilho.offsetHeight), ease: 'none', scrollTrigger: { trigger: '.celular', start: 'top 75%', end: 'bottom 75%', scrub: 0.8, invalidateOnRefresh: true } });
+    const ultima = () => Math.min(0, tela.clientHeight - trilho.offsetHeight);
+    // No celular passam só as duas últimas telas da conversa: com todas, as mensagens correm rápido demais para ler
+    const primeira = () => (innerWidth > 760 ? 0 : Math.min(0, ultima() + tela.clientHeight * 1.4));
+    const trecho = innerWidth > 760 ? { start: 'top 75%', end: 'bottom 75%' } : { start: 'top 80%', end: 'bottom 55%' };
+    gsap.fromTo(trilho, { y: primeira }, { y: ultima, ease: 'none', scrollTrigger: { trigger: '.celular', ...trecho, scrub: 0.8, invalidateOnRefresh: true } });
     gsap.fromTo('.celular', { transformPerspective: 1300, rotationX: 26, rotationY: -14, rotation: 4, scale: 0.86, y: 110 }, { rotationX: 0, rotationY: 0, rotation: -2, scale: 1, y: 0, ease: 'none', scrollTrigger: { trigger: '.convite', start: 'top 85%', end: 'center center', scrub: 0.6 } });
   }
 
