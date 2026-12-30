@@ -69,12 +69,23 @@
       t.to('.abre-texto', { autoAlpha: 0, y: -70, duration: 0.14 }, 0)
         .fromTo(pacote, comeco, { x: () => L() / 2, y: () => A() * 0.56, rotation: 0, scale: aberto, duration: 0.24, ease: 'power2.inOut' }, 0)
         .set(leque, { visibility: 'visible' }, 0.24)
-        .to('.lacre', { rotation: 28, x: '55%', y: '-24%', duration: 0.12, ease: 'power1.in' }, 0.25)
-        .to('.lacre', { autoAlpha: 0, duration: 0.03 }, 0.35)
-        .to(luz, { forca: 0.72, duration: 0.16, ease: 'power2.out' }, 0.27)
+        // O corte: o risco de luz atravessa o lacre, estoura em clarão e só então o lacre sai, girando e achatando
+        .fromTo('.corte', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0.2)
+        .fromTo('.corte b', { scaleX: 0 }, { scaleX: 1, duration: 0.07 }, 0.2)
+        .fromTo('.corte u', { xPercent: -100 }, { xPercent: 0, duration: 0.07 }, 0.2)
+        .to('.corte u', { autoAlpha: 0, duration: 0.02 }, 0.27)
+        .fromTo('.clarao', { autoAlpha: 0, scaleX: 0.2 }, { autoAlpha: 1, scaleX: 1, duration: 0.025, ease: 'power2.out' }, 0.262)
+        .to('.clarao', { autoAlpha: 0, duration: 0.07 }, 0.29)
+        .to('.lacre', { rotation: 34, x: '58%', y: '-34%', scaleY: 0.4, skewX: -14, duration: 0.12, ease: 'power1.in' }, 0.272)
+        .to('.lacre', { autoAlpha: 0, duration: 0.03 }, 0.365)
+        .to(luz, { forca: 0.72, duration: 0.1, ease: 'power3.out' }, 0.27)
+        .to('.corte b', { opacity: 0.7, duration: 0.1 }, 0.3)
         .to(cartas, { y: (i) => A() * (largo ? 0.24 : 0.37) - (i % 2) * 14, rotation: (i) => lugar(i) * 5, x: (i) => L() / 2 + lugar(i) * w() * 0.1, duration: 0.18, stagger: 0.012, ease: 'power2.out' }, 0.34)
-        .set(leque, { className: 'leque fora' }, 0.53)
         .to(pacote, { y: () => A() * 1.7, rotation: -7, duration: 0.2, ease: 'power1.in' }, 0.5)
+        // As cartas só passam para a frente depois que o pacote saiu da tela. Antes disso, a parte delas que
+        // estava escondida atrás do pacote aparecia de uma vez por cima dele
+        .set(leque, { className: 'leque fora' }, 0.68)
+        .set(pacote, { autoAlpha: 0 }, 0.7)
         .to(
           cartas,
           {

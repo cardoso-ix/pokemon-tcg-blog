@@ -199,7 +199,7 @@ function abertura(posts, cartas) {
   return `<section class="abre"${CEU.sol} style="--booster:url(${booster(1)});--alto:${COLECAO.proporcao}"><div class="palco">
 <div class="voam" aria-hidden="true">${voam.map((n) => `<div class="voa voa${n}"><img src="${booster(n)}" alt="" width="520" height="${Math.round(520 * COLECAO.proporcao)}" decoding="async"></div>`).join('')}</div>
 <div class="abre-texto"><h1>O que comprar e quanto pagar em Pokémon TCG</h1><p>Guias e comparações com os preços que já saíram nos nossos grupos.</p><div class="acoes"><a class="botao" href="#ultimos" data-abrir>Abrir o pacote</a><a class="botao vazado" href="#posts">Ver todos os posts</a></div></div>
-<div class="pacote" aria-hidden="true"><div class="pacote-3d"><div class="rasgo"></div><div class="bolsa"><img src="${booster(1)}" alt="" width="900" height="${Math.round(900 * COLECAO.proporcao)}" fetchpriority="high"><span class="brilho"></span></div><div class="lacre"><img src="${booster(1)}" alt="" width="900" height="${Math.round(900 * COLECAO.proporcao)}"></div></div></div>
+<div class="pacote" aria-hidden="true"><div class="pacote-3d"><div class="rasgo"></div><div class="bolsa"><img src="${booster(1)}" alt="" width="900" height="${Math.round(900 * COLECAO.proporcao)}" fetchpriority="high"><span class="brilho"></span></div><div class="lacre"><img src="${booster(1)}" alt="" width="900" height="${Math.round(900 * COLECAO.proporcao)}"></div><div class="corte"><b></b><u></u></div><i class="clarao"></i></div></div>
 <div class="leque" id="ultimos"><h2>Os posts mais novos</h2><div class="leque-cartas">${novos.map((p) => carta(p, cartas.get(p.slug), { pressa: true })).join('')}</div></div>
 </div></section>`;
 }
