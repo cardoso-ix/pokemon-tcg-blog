@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { cartao, corpoEmHtml, fimDoPost, fotoSegura, linkSeguro, montarSite, vitrine } from './gerar.mjs';
+import { cartao, corpoEmHtml, fimDoPost, fotoSegura, linkSeguro, montarSite, paginaDePrecos, produtosComPreco, vitrine } from './gerar.mjs';
 import { escolherCartas, POKEMON } from './visual.mjs';
 
 const exemplo = JSON.parse(fs.readFileSync(new URL('./exemplo.json', import.meta.url), 'utf8'));
@@ -33,7 +33,7 @@ test('cartão mostra preço com data e hora de Brasília; sem oferta recente nã
 
 test('site: uma página por post, mapa do site e slug estranho fora', () => {
   const s = montarSite({ posts: [...exemplo.posts, { ...exemplo.posts[0], slug: '../fora' }] });
-  assert.deepEqual(Object.keys(s).sort(), ['404.html', 'index.html', 'robots.txt', 'sitemap.xml', ...exemplo.posts.map((p) => `${p.slug}/index.html`)].sort());
+  assert.deepEqual(Object.keys(s).filter((k) => k !== 'precos/index.html').sort(), ['404.html', 'index.html', 'robots.txt', 'sitemap.xml', ...exemplo.posts.map((p) => `${p.slug}/index.html`)].sort());
   assert.match(s['sitemap.xml'], /exemplo-minilatas-de-30-anos/);
   assert.match(s['exemplo-blister-triplo-ou-quadruplo/index.html'], /links de afiliado/);
   assert.match(montarSite({ posts: [] })['index.html'], /primeiro post sai em breve/);
@@ -54,6 +54,13 @@ test('carta: post novo não muda a carta dos antigos, vizinhas não repetem e to
   const seq = posts.map((p) => depois.get(p.slug).numero);
   seq.forEach((n, i) => assert.ok(!seq.slice(Math.max(0, i - 12), i).includes(n)));
   for (const n of Object.keys(POKEMON)) assert.ok(fs.existsSync(new URL(`./publico/cartas/${n}.webp`, import.meta.url)), n);
+});
+
+test('vitrine com dois produtos ou mais vira tabela de comparação, antes do texto', () => {
+  const h = paginaDo({ produtos: [produto, { ...produto, id: 'MLB9', nome: 'Blister Quádruplo', imagem: null, preco: 37 }] });
+  const v = h.slice(h.indexOf('class="vitrine comparar"'), h.indexOf('Começo.'));
+  assert.match(v, /Compare os preços.*<table class="precos">.*Blister Triplo Reinado Delta.*R\$\s29,00.*Blister Quádruplo.*R\$\s37,00/s);
+  assert.equal(v.split('class="comprar"').length - 1, 2);
 });
 
 test('vitrine: produtos do post vêm antes do texto; sem oferta recente ou link seguro fica de fora', () => {
@@ -80,9 +87,9 @@ test('grupo ao vivo: mostra as ofertas sem link de compra e escapa o nome', () =
   assert.doesNotMatch(montarSite({ posts: [post], grupo: [o] })['index.html'], /class="conversa"/);
 });
 
-test('imagem de compartilhamento: uma por carta, e a do post é a da carta dele', () => {
-  for (const n of ['inicio', ...Object.keys(POKEMON)]) assert.ok(fs.existsSync(new URL(`./publico/social/${n}.jpg`, import.meta.url)), n);
-  assert.match(paginaDo(), new RegExp(`og:image" content="https://blog.pokemontcgpromo.online/social/${escolherCartas([post]).get(post.slug).numero}.jpg"`));
+test('imagem de compartilhamento: a do post é a do site, com o pacote, e não um Pokémon sorteado', () => {
+  assert.ok(fs.existsSync(new URL('./publico/social/inicio.jpg', import.meta.url)));
+  assert.match(paginaDo(), /og:image" content="https:\/\/blog\.pokemontcgpromo\.online\/social\/inicio\.jpg"/);
 });
 
 test('ordem: informação primeiro, promoções fixas depois e o grupo só no fim', () => {
@@ -92,9 +99,9 @@ test('ordem: informação primeiro, promoções fixas depois e o grupo só no fi
     assert.ok(lugares.every((n) => n >= 0), `faltou parte: ${lugares}`);
     assert.deepEqual(lugares, [...lugares].sort((a, b) => a - b));
   };
-  emOrdem(s['index.html'], ['Os posts mais novos', 'Comece por aqui', 'Todos os posts', 'Promoções que sempre voltam', 'id="grupo"']);
+  emOrdem(s['index.html'], ['Os posts mais novos', 'Promoções que sempre voltam', 'id="grupo"']);
   const p = s['exemplo-minilatas-de-30-anos/index.html'];
-  emOrdem(p, ['Produtos deste post', 'class="chamada"', 'Mais latas no nosso grupo', 'id="grupo"']);
+  emOrdem(p, ['Compare os preços', 'class="chamada"', 'Mais latas no nosso grupo', 'id="grupo"']);
   for (const h of [s['index.html'], p]) assert.equal(h.split('class="celular"').length, 2, 'o celular do grupo aparece uma vez, no fim');
 });
 
@@ -120,10 +127,18 @@ test('promoções fixas: não repetem produto do post, só com link seguro, e so
   assert.doesNotMatch(pagina([fixa(1), fixa(2)]), /Promoções que sempre voltam/);
 });
 
-test('com poucos posts, a página inicial não repete o fichário', () => {
-  const h = montarSite({ ...exemplo, posts: exemplo.posts.slice(0, 2) })['index.html'];
-  assert.ok(!h.includes('Todos os posts'));
-  assert.match(h, /class="guias faixa" id="posts"/);
+test('a página inicial não repete post: até 5 ficam só no leque; com mais, entra a lista de todos; "Comece por aqui" só com os que o leque não mostra', () => {
+  const copias = (n) => Array.from({ length: n }, (_, i) => ({ ...exemplo.posts[i % exemplo.posts.length], slug: `post-${i}`, titulo: `Post ${i}` }));
+  const h = montarSite({ ...exemplo, posts: copias(5) })['index.html'];
+  assert.ok(!h.includes('Todos os posts') && !h.includes('Comece por aqui') && !h.includes('Ver todos os posts'));
+  assert.match(h, /class="abre" id="posts"/);
+  const seis = montarSite({ ...exemplo, posts: copias(6) })['index.html'];
+  assert.ok(seis.includes('Todos os posts') && seis.includes('Ver todos os posts') && !seis.includes('Comece por aqui'));
+  assert.equal(seis.split('id="posts"').length - 1, 1);
+  const oito = montarSite({ ...exemplo, posts: copias(8) })['index.html'];
+  const guias = oito.slice(oito.indexOf('Comece por aqui'), oito.indexOf('Todos os posts'));
+  assert.match(guias, /Post 5.*|Post 6.*|Post 7/s);
+  assert.doesNotMatch(guias, /Post [0-4]</);
 });
 
 test('preço do momento vem grande, o do grupo embaixo; sem leitura ou pausado, volta o do grupo', () => {
@@ -156,4 +171,31 @@ test('o mesmo produto em outro anúncio aparece uma vez: na vitrine, no fim do p
   const comFixas = fimDoPost({ ...post, produtos: [p(1)], tema: null }, [p(11, { chave: 'chave 1' }), p(12), p(13), p(14)]);
   assert.doesNotMatch(comFixas, /Produto 11/);
   assert.match(comFixas, /Produto 12/);
+});
+
+test('página Preços: um por produto, por tipo, só com oferta e link do Mercado Livre; some quando há poucos produtos', () => {
+  const p = (id, nome, extra = {}) => ({ ...produto, id, nome, imagem: null, ...extra });
+  const fixas = [p('MLB1', 'Blister Triplo Reinado Delta', { dias: 9 }), p('MLB2', 'Booster Box Reinado Delta', { dias: 3 }), p('MLB3', 'Deck Box Estilo Gameboy'), p('MLB4', 'Blister Quádruplo Seel', { dias: 20 })];
+  const posts = [{ ...post, produtos: [p('MLB1', 'Blister Triplo Reinado Delta'), p('MLB5', 'Deck EX Melmetal', { preco: null }), p('MLB6', 'Baralho Umbreon', { link: 'https://exemplo.com/x' })], tema: { nome: 'decks', ofertas: [p('MLB7', 'Lata Charizard')] } }];
+  assert.deepEqual(produtosComPreco({ posts, fixas }).map((x) => x.id), ['MLB1', 'MLB2', 'MLB3', 'MLB4', 'MLB7'], 'sem preço e link de fora não entram; repetido entra uma vez');
+  const h = paginaDePrecos({ posts, fixas, geradoEm: '2026-12-30T18:00:00Z' });
+  assert.deepEqual([...h.matchAll(/<h2 id="tipo-\d+">([^<]+)</g)].map((m) => m[1]), ['Blisters e boosters', 'Boxes e combos', 'Latas', 'Acessórios']);
+  assert.ok(h.indexOf('Quádruplo Seel') < h.indexOf('Triplo Reinado'), 'o que mais volta vem primeiro');
+  assert.match(h, /rel="sponsored nofollow noopener"/);
+  assert.match(h, /Preços lidos em 30\/12 às 15h00/);
+  const comTabela = paginaDePrecos({ posts, fixas, tabela: { em: '2026-12-27T23:59:00Z', itens: [p('MLB20', 'Lata Pikachu', { dias: 40 }), p('MLB1', 'Blister Triplo Reinado Delta')] } });
+  assert.match(comTabela, /Lata Pikachu/);
+  assert.equal(comTabela.split('class="nome">Blister Triplo Reinado Delta<').length - 1, 1, 'o que está na tabela e nas fixas aparece uma vez');
+  assert.match(comTabela, /refeita todo domingo à noite; a última foi em 27 de dezembro de 2026/);
+  assert.equal(paginaDePrecos({ posts: [], fixas: fixas.slice(0, 2) }), null);
+  const site = montarSite({ posts, fixas });
+  assert.match(site['index.html'], /href="\/precos\/"/);
+  assert.match(site['sitemap.xml'], /\/precos\//);
+  assert.doesNotMatch(montarSite({ posts })['index.html'], /href="\/precos\/"/, 'sem a página, o menu não aponta para ela');
+});
+
+test('índice do post conta o título que é só um produto, com o nome dele', () => {
+  const h = paginaDo({ corpo: 'Começo.\n\n## Um\n\nA\n\n## [[MLB81506699]]\n\nB\n\n## Três\n\nC', produtos: [produto] });
+  const indice = [...h.matchAll(/<li><a href="#parte-(\d)">([^<]+)<\/a><\/li>/g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(indice, ['1 Um', '2 Blister Triplo Reinado Delta', '3 Três']);
 });
