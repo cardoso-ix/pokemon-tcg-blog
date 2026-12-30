@@ -242,8 +242,8 @@ html.anima .leque .carta{--w:min(18.2vw,17rem,38svh);position:absolute;left:0;to
 }
 @media (max-width:760px){
 .topo::before{background:#080b16e6;-webkit-backdrop-filter:none;backdrop-filter:none}
-.marca{font-size:1rem;gap:.7rem}
-.marca img{width:46px;height:46px}
+.marca{font-size:.95rem;gap:.6rem;white-space:nowrap}
+.marca img{width:44px;height:44px}
 .capa{grid-template-columns:minmax(0,1fr);padding:5.5rem var(--lado) 1.1rem}
 .capa h1{font-size:clamp(1.7rem,7.4vw,2.4rem);margin:.5rem 0 .8rem}
 .capa>.carta-solta{position:absolute;top:5.3rem;right:var(--lado);width:3.7rem}
@@ -280,5 +280,5 @@ html.anima .vazado,html:not(.anima) .pacote{display:none}
 html.anima .leque .carta{--w:min(54vw,33svh)}
 html.anima .leque .carta:nth-child(n+4){display:none}
 }
-@media (max-width:360px){.marca img{width:40px;height:40px}}
+@media (max-width:400px){.marca{font-size:.88rem}.marca img{width:38px;height:38px}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

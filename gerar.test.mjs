@@ -119,3 +119,9 @@ test('promoções fixas: não repetem produto do post, só com link seguro, e so
   assert.match(secao, /Saiu em 20 dos últimos 90 dias/);
   assert.doesNotMatch(pagina([fixa(1), fixa(2)]), /Promoções que sempre voltam/);
 });
+
+test('com poucos posts, a página inicial não repete o fichário', () => {
+  const h = montarSite({ ...exemplo, posts: exemplo.posts.slice(0, 2) })['index.html'];
+  assert.ok(!h.includes('Todos os posts'));
+  assert.match(h, /class="guias faixa" id="posts"/);
+});

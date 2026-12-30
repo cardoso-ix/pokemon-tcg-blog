@@ -268,6 +268,9 @@ function comChamada(html, aviso) {
 const partesDo = (p) => String(p.corpo).split('\n').map((l) => l.trim().match(/^#{1,2}\s+(.*)/)?.[1]?.replace(/\*\*|\[\[\w+\]\]/g, '')).filter(Boolean);
 
 /** Três posts com resumo e assuntos, para a pessoa já saber o que vai aprender. Guia primeiro; empate fica com o mais novo. */
+/** Com poucos posts, esta parte já mostra todos: repetir os mesmos no fichário só alongaria a página. */
+const POUCOS = 3;
+
 function comecePorAqui(posts, cartas) {
   const ordem = ['guia', 'analise', 'vale-a-pena', 'top', 'lancamentos'];
   const lista = [...posts].sort((a, b) => ordem.indexOf(a.categoria) - ordem.indexOf(b.categoria)).slice(0, 3);
@@ -276,7 +279,7 @@ function comecePorAqui(posts, cartas) {
     const partes = partesDo(p).slice(0, 4);
     return `<li style="${cores(c)}"><span class="guia-arte" aria-hidden="true"><img src="/cartas/${c.numero}.webp" alt="" width="420" height="420" loading="lazy" decoding="async"></span><div class="guia-texto"><p class="guia-tipo">${tipo(p)}, ${minutos(p)} min</p><h3><a href="/${esc(p.slug)}/">${esc(p.titulo)}</a></h3><p>${esc(p.resumo)}</p></div>${partes.length > 1 ? `<div class="guia-partes"><p>Neste post</p><ul>${partes.map((t, n) => `<li><a href="/${esc(p.slug)}/#parte-${n + 1}">${esc(t)}</a></li>`).join('')}</ul></div>` : ''}</li>`;
   });
-  return `<section class="guias faixa"${CEU.tarde}><h2>Comece por aqui</h2><ul>${linhas.join('')}</ul></section>`;
+  return `<section class="guias faixa"${posts.length > POUCOS ? '' : ' id="posts"'}${CEU.tarde}><h2>Comece por aqui</h2><ul>${linhas.join('')}</ul></section>`;
 }
 
 function fichario(posts, cartas) {
@@ -323,7 +326,7 @@ ${convite(grupo)}`
     conteudo: validos.length
       ? `${abertura(validos, cartas)}
 ${comecePorAqui(validos, cartas)}
-${fichario(validos, cartas)}
+${validos.length > POUCOS ? fichario(validos, cartas) : ''}
 ${solto(2, 'esquerda')}${promocoes(fixas)}
 ${convite(grupo)}`
       : `<section class="aviso"><h1>O que comprar e quanto pagar em Pokémon TCG</h1><p>O primeiro post sai em breve.</p></section>

@@ -46,11 +46,23 @@
       const L = () => abre.clientWidth;
       const A = () => um('.palco', abre).clientHeight;
       const w = () => cartas[0]?.offsetWidth ?? 0;
-      gsap.set(pacote, { x: () => (largo ? L() * 0.755 : L() / 2), y: () => A() * (largo ? 0.53 : 0.745), rotation: largo ? 9 : 5 });
+      // No celular o pacote começa onde o texto acaba, seja qual for a altura da tela e o tamanho da letra do aparelho
+      const palco = um('.palco', abre);
+      const texto = um('.abre-texto', abre);
+      const alto = parseFloat(getComputedStyle(abre).getPropertyValue('--alto')) || 1.8;
+      const fimDoTexto = () => texto.offsetTop + texto.offsetHeight + 34;
+      const medirPacote = () => palco.style.setProperty('--pw', `${Math.round(Math.max(L() * 0.36, Math.min(L() * 0.52, (A() - fimDoTexto() - 22) / alto)))}px`);
+      if (!largo) {
+        medirPacote();
+        ScrollTrigger.addEventListener('refreshInit', medirPacote);
+        document.fonts?.ready.then(() => ScrollTrigger.refresh());
+      }
+      const comeco = { x: () => (largo ? L() * 0.755 : L() / 2), y: () => (largo ? A() * 0.53 : fimDoTexto() + pacote.offsetHeight / 2), rotation: largo ? 9 : 5, scale: 1 };
+      const aberto = () => (largo ? 1.12 : Math.min(L() * 0.6, (A() * 0.62) / alto) / pacote.offsetWidth);
       gsap.set(cartas, { x: () => L() / 2, y: () => A() * 0.6, scale: 0.62, rotation: 0 });
       const t = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: abre, start: 'top top', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true } });
       t.to('.abre-texto', { autoAlpha: 0, y: -70, duration: 0.14 }, 0)
-        .to(pacote, { x: () => L() / 2, y: () => A() * 0.56, rotation: 0, scale: largo ? 1.12 : 1.2, duration: 0.24, ease: 'power2.inOut' }, 0)
+        .fromTo(pacote, comeco, { x: () => L() / 2, y: () => A() * 0.56, rotation: 0, scale: aberto, duration: 0.24, ease: 'power2.inOut' }, 0)
         .set(leque, { visibility: 'visible' }, 0.24)
         .to('.lacre', { rotation: 28, x: '55%', y: '-24%', duration: 0.12, ease: 'power1.in' }, 0.25)
         .to('.lacre', { autoAlpha: 0, duration: 0.03 }, 0.35)
@@ -102,7 +114,11 @@
         pacote.style.setProperty('--luz', `${50 + dx * 90}%`);
       };
       abre.addEventListener('pointermove', mover);
-      return () => abre.removeEventListener('pointermove', mover);
+      return () => {
+        abre.removeEventListener('pointermove', mover);
+        ScrollTrigger.removeEventListener('refreshInit', medirPacote);
+        palco.style.removeProperty('--pw');
+      };
     });
     const aberto = () => fim.start + (fim.end - fim.start) * 0.68;
     const abrir = () => fim && lenis.scrollTo(aberto(), { duration: 2.6 });
@@ -332,7 +348,7 @@ c+=a*fa*(.4+s)*exp(-d*.6)*(1.-l*.6);c=c*e+(h(gl_FragCoord.xy+t)-.5)/160.;gl_Frag
       if (o?.width && o.bottom > 0) {
         // O sol fica um pouco para cima e para a direita do pacote, longe do título
         v[10] = (o.left + o.width * 0.68) / innerWidth;
-        v[11] = Math.max(0.1, Math.min(0.75, (o.top + o.height * (innerWidth > 760 ? 0.3 : 0.08)) / innerHeight));
+        v[11] = Math.max(0.1, Math.min(0.75, (o.top + o.height * (innerWidth > 760 ? 0.3 : 0.42)) / innerHeight));
       }
       const depois = partes[i + 1];
       if (!depois) return v;
