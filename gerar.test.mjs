@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { cartao, corpoEmHtml, fimDoPost, fotoSegura, linkSeguro, montarSite, paginaDePrecos, produtosComPreco, vitrine } from './gerar.mjs';
+import { cartao, corpoEmHtml, fimDoPost, fotoEm, fotoSegura, linkSeguro, montarSite, paginaDePrecos, produtosComPreco, vitrine } from './gerar.mjs';
 import { escolherCartas, POKEMON } from './visual.mjs';
 
 const exemplo = JSON.parse(fs.readFileSync(new URL('./exemplo.json', import.meta.url), 'utf8'));
@@ -198,4 +198,17 @@ test('índice do post conta o título que é só um produto, com o nome dele', (
   const h = paginaDo({ corpo: 'Começo.\n\n## Um\n\nA\n\n## [[MLB81506699]]\n\nB\n\n## Três\n\nC', produtos: [produto] });
   const indice = [...h.matchAll(/<li><a href="#parte-(\d)">([^<]+)<\/a><\/li>/g)].map((m) => `${m[1]} ${m[2]}`);
   assert.deepEqual(indice, ['1 Um', '2 Blister Triplo Reinado Delta', '3 Três']);
+});
+
+test('foto do Mercado Livre vem no tamanho em que aparece, e endereço fora do formato fica como veio', () => {
+  const base = 'https://http2.mlstatic.com/D_NQ_NP_2X_695439-MLA123980324447_122026-P.jpg';
+  assert.equal(fotoEm(base, 'I', true), 'https://http2.mlstatic.com/D_NQ_NP_2X_695439-MLA123980324447_122026-I.webp');
+  assert.equal(fotoEm(base, 'O'), 'https://http2.mlstatic.com/D_NQ_NP_695439-MLA123980324447_122026-O.webp');
+  assert.equal(fotoEm('https://http2.mlstatic.com/D_Q_NP_1-MLB2_3-F.webp', 'V'), 'https://http2.mlstatic.com/D_Q_NP_1-MLB2_3-V.webp');
+  assert.equal(fotoEm('https://http2.mlstatic.com/foto-AB.jpg', 'I', true), 'https://http2.mlstatic.com/foto-AB.jpg');
+  assert.equal(fotoEm('https://exemplo.com/D_NQ_NP_1-MLB2_3-F.webp', 'V'), null);
+  const tres = [1, 2, 3].map((n) => ({ ...produto, id: `MLB${n}`, chave: `chave ${n}`, nome: `Lata ${n}`, imagem: base.replace('695439', `69543${n}`), dias: 20 }));
+  const html = paginaDePrecos({ posts: [], fixas: [], tabela: { em: '2026-12-27T23:59:00Z', itens: tres } }) ?? '';
+  assert.ok(html.includes('_NP_2X_695431-MLA123980324447_122026-I.webp'), 'miniatura de 180 px na tabela');
+  assert.ok(!html.includes('-P.jpg'), 'a tabela não baixa mais a foto de 500 px para uma miniatura');
 });

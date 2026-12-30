@@ -47,8 +47,24 @@ export function fotoSegura(url) {
   }
 }
 
-/** A mesma foto em tamanho grande (1.024 px). */
-const fotoGrande = (url) => fotoSegura(url)?.replace(/-[A-Z]\.(?:jpg|webp|png)$/, '-F.webp') ?? null;
+/**
+ * A mesma foto do Mercado Livre no tamanho em que ela aparece. O servidor de imagens entrega cada foto em vários
+ * tamanhos, trocando a letra do fim: I = 90 px, V = 320 px, O = 500 px; com "2X_" na frente, o dobro. Antes a miniatura
+ * de 56 px da tabela baixava 137 KB por foto, e os cartões, 140 KB (30/12/2026). Endereço fora desse formato fica como veio.
+ */
+export const fotoEm = (url, letra, dobro = false) =>
+  fotoSegura(url)?.replace(
+    /\/D_(N?Q)_NP_(?:2X_)?([^/]+)-[A-Z]\.(?:jpe?g|webp|png)$/,
+    (_, q, id) => `/D_${q}_NP_${dobro ? '2X_' : ''}${id}-${letra}.webp`,
+  ) ?? null;
+/** 180 px: miniatura das tabelas. */
+const fotoMiniatura = (url) => fotoEm(url, 'I', true);
+/** 320 px: figura das cartas de post. */
+const fotoPequena = (url) => fotoEm(url, 'V');
+/** 500 px: mensagens do celular e figura dos guias. */
+const fotoMedia = (url) => fotoEm(url, 'O');
+/** 640 px: cartões de produto e vitrine. */
+const fotoGrande = (url) => fotoEm(url, 'V', true);
 
 /** Preço do momento no Mercado Livre, quando o painel conseguiu ler há pouco. */
 const precoAgora = (p) => (p.agora && !p.agora.pausado && p.agora.preco > 0 && p.agora.em ? p.agora : null);
@@ -136,9 +152,9 @@ const cores = (c) => `--cor:${c.cor};--fundo-carta:${c.fundo}`;
  * A figura do post: a foto do primeiro produto dele, em fundo branco, como nos cartões de oferta. Era um Pokémon
  * sorteado, sem relação com o assunto (30/12/2026). Post sem foto de produto usa o selo do grupo.
  */
-const capaDoPost = (p) => (p.produtos ?? []).map((x) => fotoGrande(x.imagem)).find(Boolean) ?? null;
+const capaDoPost = (p) => (p.produtos ?? []).map((x) => fotoSegura(x.imagem)).find(Boolean) ?? null;
 const figura = (c, classe, pressa = false) =>
-  `<span class="${classe}${c.foto ? ' de-produto' : ' de-selo'}"${classe === 'guia-arte' ? ' aria-hidden="true"' : ''}><img src="${c.foto ? esc(c.foto) : '/arte/selo.webp'}" alt="" width="480" height="480"${pressa ? '' : ' loading="lazy"'} decoding="async"${c.foto ? ' referrerpolicy="no-referrer"' : ''}></span>`;
+  `<span class="${classe}${c.foto ? ' de-produto' : ' de-selo'}"${classe === 'guia-arte' ? ' aria-hidden="true"' : ''}><img src="${c.foto ? esc(classe === 'carta-arte' ? fotoPequena(c.foto) : fotoMedia(c.foto)) : '/arte/selo.webp'}" alt="" width="480" height="480"${pressa ? '' : ' loading="lazy"'} decoding="async"${c.foto ? ' referrerpolicy="no-referrer"' : ''}></span>`;
 
 /** A carta do post. `nivel` é o título (h2/h3); sem link vira só a figura da página do post. */
 function carta(p, c, { nivel = 'h3', link = true, pressa = false } = {}) {
@@ -222,7 +238,7 @@ const hora = (iso) => quando(iso, { hour: '2-digit', minute: '2-digit' });
 
 /** Uma oferta real como saiu no grupo. O link de compra fica de fora: é o motivo para entrar. */
 function mensagem(o) {
-  const foto = fotoSegura(o.imagem);
+  const foto = fotoMedia(o.imagem);
   return `<div class="msg">${foto ? `<img src="${esc(foto)}" alt="" width="500" height="500" loading="lazy" referrerpolicy="no-referrer">` : ''}<p>📦 <b>${esc(o.nome)}</b></p><p>🔥 <b>Por apenas: ${reais(o.preco)}</b></p>${o.cupom ? '<p>🎟️ Com cupom</p>' : ''}<p class="msg-link">🛒 Link de compra no grupo</p><time datetime="${esc(o.em)}">${hora(o.em)}</time></div>`;
 }
 
@@ -362,7 +378,7 @@ export function produtosComPreco({ posts, fixas = [], tabela = null }) {
 const CABECA_DE_PRECOS = '<thead><tr><th scope="col">Produto</th><th scope="col">Última no grupo</th><th scope="col">Menor em 90 dias</th><th scope="col">Maior em 90 dias</th><th scope="col">Agora no Mercado Livre</th><th scope="col"><span class="so-leitor">Anúncio</span></th></tr></thead>';
 
 function linhaDePreco(x) {
-  const foto = fotoSegura(x.imagem);
+  const foto = fotoMiniatura(x.imagem);
   const agora = precoAgora(x);
   // Saiu uma vez só (ou sempre pelo mesmo valor): menor e maior são o próprio preço
   const menor = x.menorPreco > 0 ? x.menorPreco : x.preco;
