@@ -132,9 +132,17 @@ const minutos = (p) => Math.max(1, Math.round(String(p.corpo).split(/\s+/).lengt
 const tipo = (p) => esc(TIPOS[p.categoria] ?? 'Post');
 const cores = (c) => `--cor:${c.cor};--fundo-carta:${c.fundo}`;
 
+/**
+ * A figura do post: a foto do primeiro produto dele, em fundo branco, como nos cartões de oferta. Era um Pokémon
+ * sorteado, sem relação com o assunto (30/12/2026). Post sem foto de produto usa o selo do grupo.
+ */
+const capaDoPost = (p) => (p.produtos ?? []).map((x) => fotoGrande(x.imagem)).find(Boolean) ?? null;
+const figura = (c, classe, pressa = false) =>
+  `<span class="${classe}${c.foto ? ' de-produto' : ' de-selo'}"${classe === 'guia-arte' ? ' aria-hidden="true"' : ''}><img src="${c.foto ? esc(c.foto) : '/arte/selo.webp'}" alt="" width="480" height="480"${pressa ? '' : ' loading="lazy"'} decoding="async"${c.foto ? ' referrerpolicy="no-referrer"' : ''}></span>`;
+
 /** A carta do post. `nivel` é o título (h2/h3); sem link vira só a figura da página do post. */
 function carta(p, c, { nivel = 'h3', link = true, pressa = false } = {}) {
-  const frente = `<span class="frente"><span class="carta-topo"><b>${tipo(p)}</b><span>${minutos(p)} min</span></span><span class="carta-arte"><img src="/cartas/${c.numero}.webp" alt="" width="420" height="420"${pressa ? '' : ' loading="lazy"'} decoding="async"></span>${link ? `<${nivel}>${esc(p.titulo)}</${nivel}>` : ''}<span class="carta-pe"><time datetime="${esc(p.publicadoEm)}">${quando(p.publicadoEm, { day: '2-digit', month: '2-digit', year: 'numeric' })}</time></span><span class="holo"></span></span>`;
+  const frente = `<span class="frente"><span class="carta-topo"><b>${tipo(p)}</b><span>${minutos(p)} min</span></span>${figura(c, 'carta-arte', pressa)}${link ? `<${nivel}>${esc(p.titulo)}</${nivel}>` : ''}<span class="carta-pe"><time datetime="${esc(p.publicadoEm)}">${quando(p.publicadoEm, { day: '2-digit', month: '2-digit', year: 'numeric' })}</time></span><span class="holo"></span></span>`;
   const corpo = `<span class="miolo">${frente}<span class="verso"><img src="/arte/selo.webp" alt="" width="320" height="320" loading="lazy" decoding="async"></span></span>`;
   return link ? `<a class="carta" href="/${esc(p.slug)}/" style="${cores(c)}">${corpo}</a>` : `<div class="carta carta-solta" style="${cores(c)}" aria-hidden="true">${corpo}</div>`;
 }
@@ -174,7 +182,7 @@ ${extra}</head>
 <body class="${classe}"${estilo ? ` style="${estilo}"` : ''}>
 <canvas class="luz" aria-hidden="true"></canvas>
 <a class="pular" href="#conteudo">Ir para o texto</a>
-<header class="topo"><a class="marca" href="/"><span class="selos">${['charizard', 'blastoise', 'venusaur'].map((n) => `<img src="/arte/selo-${n}.webp" width="52" height="52" alt="">`).join('')}</span><span>Pokémon TCG Promo</span></a></header>
+<header class="topo"><a class="marca" href="/"><img src="/arte/selo.webp" width="44" height="44" alt=""><span>Pokémon <b>TCG Promo</b></span></a><nav class="topo-menu"><a href="/#posts">Posts</a><a class="botao" href="${GRUPO}">Entrar no grupo</a></nav></header>
 <main id="conteudo">
 ${conteudo}
 </main>
@@ -306,7 +314,7 @@ function comecePorAqui(posts, cartas) {
   const linhas = lista.map((p) => {
     const c = cartas.get(p.slug);
     const partes = partesDo(p).slice(0, 4);
-    return `<li style="${cores(c)}"><span class="guia-arte" aria-hidden="true"><img src="/cartas/${c.numero}.webp" alt="" width="420" height="420" loading="lazy" decoding="async"></span><div class="guia-texto"><p class="guia-tipo">${tipo(p)}, ${minutos(p)} min</p><h3><a href="/${esc(p.slug)}/">${esc(p.titulo)}</a></h3><p>${esc(p.resumo)}</p></div>${partes.length > 1 ? `<div class="guia-partes"><p>Neste post</p><ul>${partes.map((t, n) => `<li><a href="/${esc(p.slug)}/#parte-${n + 1}">${esc(t)}</a></li>`).join('')}</ul></div>` : ''}</li>`;
+    return `<li style="${cores(c)}">${figura(c, 'guia-arte')}<div class="guia-texto"><p class="guia-tipo">${tipo(p)}, ${minutos(p)} min</p><h3><a href="/${esc(p.slug)}/">${esc(p.titulo)}</a></h3><p>${esc(p.resumo)}</p></div>${partes.length > 1 ? `<div class="guia-partes"><p>Neste post</p><ul>${partes.map((t, n) => `<li><a href="/${esc(p.slug)}/#parte-${n + 1}">${esc(t)}</a></li>`).join('')}</ul></div>` : ''}</li>`;
   });
   return `<section class="guias faixa"${posts.length > POUCOS ? '' : ' id="posts"'}${CEU.tarde}><h2>Comece por aqui</h2><ul>${linhas.join('')}</ul></section>`;
 }
@@ -321,6 +329,7 @@ function fichario(posts, cartas) {
 export function montarSite({ posts, grupo = [], fixas = [] }) {
   const validos = posts.filter((p) => /^[a-z0-9-]{3,80}$/.test(p.slug) && p.publicadoEm);
   const cartas = escolherCartas(validos);
+  for (const p of validos) cartas.get(p.slug).foto = capaDoPost(p);
   const arquivos = {};
   for (const [i, p] of validos.entries()) {
     const c = cartas.get(p.slug);
