@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { cartao, corpoEmHtml, fotoSegura, linkSeguro, montarSite } from './gerar.mjs';
+import { cartao, corpoEmHtml, fimDoPost, fotoSegura, linkSeguro, montarSite, vitrine } from './gerar.mjs';
 import { escolherCartas, POKEMON } from './visual.mjs';
 
 const exemplo = JSON.parse(fs.readFileSync(new URL('./exemplo.json', import.meta.url), 'utf8'));
@@ -99,7 +99,7 @@ test('ordem: informação primeiro, promoções fixas depois e o grupo só no fi
 });
 
 test('fim do post: ofertas do mesmo tema no lugar das promoções fixas; com menos de duas, voltam as fixas', () => {
-  const x = (n, extra = {}) => ({ ...produto, id: `MLB${n}`, nome: `Lata ${n}`, dias: 20, ...extra });
+  const x = (n, extra = {}) => ({ ...produto, id: `MLB${n}`, nome: `Lata ${n}`, imagem: `https://http2.mlstatic.com/lata-${n}.jpg`, dias: 20, ...extra });
   const fixas = [x(7, { nome: 'Fixa 7' }), x(8, { nome: 'Fixa 8' }), x(9, { nome: 'Fixa 9' })];
   const pagina = (ofertas) => montarSite({ posts: [{ ...post, tema: { nome: 'latas', ofertas } }], fixas })['post-de-teste/index.html'];
   const h = pagina([x(1), x(2), x(3, { link: 'https://exemplo.com/x' })]);
@@ -110,7 +110,7 @@ test('fim do post: ofertas do mesmo tema no lugar das promoções fixas; com men
 });
 
 test('promoções fixas: não repetem produto do post, só com link seguro, e somem se forem menos de três', () => {
-  const fixa = (n, extra = {}) => ({ ...produto, id: `MLB${n}`, nome: `Fixa ${n}`, dias: 20, ...extra });
+  const fixa = (n, extra = {}) => ({ ...produto, id: `MLB${n}`, nome: `Fixa ${n}`, imagem: `https://http2.mlstatic.com/fixa-${n}.jpg`, dias: 20, ...extra });
   const pagina = (fixas) => montarSite({ posts: [post], fixas })['post-de-teste/index.html'];
   const h = pagina([fixa(1), fixa(2), fixa(3), { ...produto, dias: 40 }, fixa(4, { link: 'https://exemplo.com/x' })]);
   const secao = h.slice(h.indexOf('class="fixas'), h.indexOf('id="grupo"'));
@@ -139,4 +139,21 @@ test('preço do momento vem grande, o do grupo embaixo; sem leitura ou pausado, 
     assert.match(sem, /<strong>R\$\s79,00<\/strong><span>no grupo em 29\/12/);
     assert.ok(!sem.includes('class="dica') && !sem.includes('115'));
   }
+});
+
+// 30/12/2026: o dono viu a mesma capa três vezes na vitrine e duas ETB de 30 anos no fim do post
+test('o mesmo produto em outro anúncio aparece uma vez: na vitrine, no fim do post e nas fixas', () => {
+  const p = (n, extra = {}) => ({ ...produto, id: `MLB${n}`, chave: `chave ${n}`, nome: `Produto ${n}`, imagem: `https://http2.mlstatic.com/p-${n}.jpg`, dias: 20, ...extra });
+  const vistos = vitrine({ produtos: [p(1), p(2, { chave: 'chave 1' }), p(3, { imagem: 'https://http2.mlstatic.com/p-1.jpg' }), p(4)] });
+  assert.equal(vistos.split('class="comprar"').length - 1, 2, 'gêmeo pela chave e gêmeo pela foto ficam de fora');
+  assert.match(vistos, /Produto 1.*Produto 4/s);
+
+  const doPost = { ...post, produtos: [p(1)], tema: { nome: 'latas', ofertas: [p(5, { chave: 'chave 1' }), p(6), p(7, { chave: 'chave 6' }), p(8, { agora: { pausado: true, preco: 10, em: '2026-12-30T10:00:00Z' } }), p(9)] } };
+  const fim = fimDoPost(doPost, []);
+  assert.match(fim, /Produto 6.*Produto 9/s);
+  assert.doesNotMatch(fim, /Produto 5|Produto 7|Produto 8/, 'gêmeo do post, gêmeo de outra sugestão e anúncio sem estoque não são sugestão');
+
+  const comFixas = fimDoPost({ ...post, produtos: [p(1)], tema: null }, [p(11, { chave: 'chave 1' }), p(12), p(13), p(14)]);
+  assert.doesNotMatch(comFixas, /Produto 11/);
+  assert.match(comFixas, /Produto 12/);
 });

@@ -233,9 +233,19 @@ function cartaoDeCompra(x, detalhe = '') {
 }
 const compravel = (x) => x.preco > 0 && x.vistoEm && linkSeguro(x.link);
 
+/** O mesmo produto em outro anúncio (outra loja) aparece uma vez: o painel manda a `chave`, e a mesma foto também conta. */
+export function semGemeos(lista, vistos = new Set()) {
+  return lista.filter((x) => {
+    const marcas = [x.chave ?? x.id, ...(x.imagem ? [`foto:${x.imagem}`] : [])];
+    if (marcas.some((m) => vistos.has(m))) return false;
+    for (const m of marcas) vistos.add(m);
+    return true;
+  });
+}
+
 /** Produtos do post logo no começo. Produto sem oferta recente fica de fora. */
-function vitrine(p) {
-  const lista = p.produtos.filter(compravel).slice(0, 8);
+export function vitrine(p) {
+  const lista = semGemeos(p.produtos.filter(compravel)).slice(0, 8);
   if (!lista.length) return '';
   return `<section class="vitrine" aria-labelledby="vitrine"><h2 id="vitrine">Produtos deste post</h2><ul class="cartoes">${lista.map((x) => cartaoDeCompra(x)).join('')}</ul></section>`;
 }
@@ -253,9 +263,12 @@ function promocoes(fixas, { fora = [], maximo = 8 } = {}) {
 }
 
 /** Fim do post: ofertas do mesmo tipo de produto (post de lata termina com latas). Com menos de duas, entram as promoções fixas. */
-function fimDoPost(p, fixas) {
-  const lista = (p.tema?.ofertas ?? []).filter(compravel);
-  if (lista.length < 2) return promocoes(fixas, { fora: p.produtos.map((x) => x.id), maximo: 4 });
+export function fimDoPost(p, fixas) {
+  // Sem estoque agora não é sugestão; e o que o post já mostra não volta, nem em outro anúncio
+  const doPost = new Set();
+  semGemeos(p.produtos, doPost);
+  const lista = semGemeos((p.tema?.ofertas ?? []).filter((x) => compravel(x) && !x.agora?.pausado), new Set(doPost));
+  if (lista.length < 2) return promocoes(semGemeos(fixas, new Set(doPost)), { fora: p.produtos.map((x) => x.id), maximo: 4 });
   return faixaDeOfertas(`Mais ${esc(p.tema.nome)} no nosso grupo`, 'As ofertas mais recentes. O preço muda várias vezes por dia: confira no anúncio.', lista);
 }
 
