@@ -398,9 +398,13 @@ c+=a*fa*(.4+s)*exp(-d*.6)*(1.-l*.6);c=c*e+(h(gl_FragCoord.xy+t)-.5)/160.;gl_Frag
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     medir();
+    let ultimo = 0;
+    // Mudar o tamanho da tela apaga o desenho. No celular, a barra do navegador recolhe aos poucos e muda o tamanho a
+    // cada quadro: sem redesenhar na hora, o céu ficava preto até a barra parar
     new ResizeObserver(() => {
       medir();
       if (calmo) desenhar(8000);
+      else if (ultimo) desenhar(ultimo, 0);
     }).observe(tela);
     if (calmo) {
       desenhar(8000);
@@ -414,6 +418,7 @@ c+=a*fa*(.4+s)*exp(-d*.6)*(1.-l*.6);c=c*e+(h(gl_FragCoord.xy+t)-.5)/160.;gl_Frag
       if (scrollY === rolagem && t - antes < 30) return;
       desenhar(t, Math.min(1, (t - antes) / 420));
       antes = t;
+      ultimo = t;
       rolagem = scrollY;
     };
     requestAnimationFrame(laco);
