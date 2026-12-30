@@ -224,12 +224,23 @@ function vitrine(p) {
   return `<section class="vitrine" aria-labelledby="vitrine"><h2 id="vitrine">Produtos deste post</h2><ul class="cartoes">${lista.map((x) => cartaoDeCompra(x)).join('')}</ul></section>`;
 }
 
+function faixaDeOfertas(titulo, sub, lista) {
+  const cartoes = lista.map((x) => cartaoDeCompra(x, `<p class="volta">Saiu em ${x.dias} dos últimos 90 dias</p>${regua(x)}`));
+  return `<section class="fixas faixa"${CEU.anoitecer}><h2>${titulo}</h2><p class="sub">${sub}</p><ul class="cartoes">${cartoes.join('')}</ul></section>`;
+}
+
 /** Promoções que voltam toda semana nos grupos. No post, só as que ele ainda não mostrou. */
 function promocoes(fixas, { fora = [], maximo = 8 } = {}) {
   const lista = fixas.filter((x) => compravel(x) && !fora.includes(x.id)).slice(0, maximo);
   if (lista.length < 3) return '';
-  const cartoes = lista.map((x) => cartaoDeCompra(x, `<p class="volta">Saiu em ${x.dias} dos últimos 90 dias</p>${regua(x)}`));
-  return `<section class="fixas faixa"${CEU.anoitecer}><h2>Promoções que sempre voltam</h2><p class="sub">Os produtos que mais aparecem no nosso grupo, com o último preço que vimos.</p><ul class="cartoes">${cartoes.join('')}</ul></section>`;
+  return faixaDeOfertas('Promoções que sempre voltam', 'Os produtos que mais aparecem no nosso grupo, com o último preço que vimos.', lista);
+}
+
+/** Fim do post: ofertas do mesmo tipo de produto (post de lata termina com latas). Com menos de duas, entram as promoções fixas. */
+function fimDoPost(p, fixas) {
+  const lista = (p.tema?.ofertas ?? []).filter(compravel);
+  if (lista.length < 2) return promocoes(fixas, { fora: p.produtos.map((x) => x.id), maximo: 4 });
+  return faixaDeOfertas(`Mais ${esc(p.tema.nome)} no nosso grupo`, 'As ofertas mais recentes, com o último preço que vimos.', lista);
 }
 
 /** Convite curto no meio do texto, com um motivo que vem do próprio post. */
@@ -299,7 +310,7 @@ ${vitrine(p)}
 <div class="texto">
 ${comChamada(corpoEmHtml(p.corpo, p.produtos), chamada(p))}
 </div></div></article>
-${promocoes(fixas, { fora: p.produtos.map((x) => x.id), maximo: 4 })}
+${fimDoPost(p, fixas)}
 ${outros.length ? `<section class="outros faixa"><h2>Próximas cartas</h2><ul class="bolsos">${outros.map((x) => `<li>${carta(x, cartas.get(x.slug))}</li>`).join('')}</ul></section>` : ''}
 ${convite(grupo)}`
     });

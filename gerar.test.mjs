@@ -94,8 +94,19 @@ test('ordem: informação primeiro, promoções fixas depois e o grupo só no fi
   };
   emOrdem(s['index.html'], ['Os posts mais novos', 'Comece por aqui', 'Todos os posts', 'Promoções que sempre voltam', 'id="grupo"']);
   const p = s['exemplo-minilatas-de-30-anos/index.html'];
-  emOrdem(p, ['Produtos deste post', 'class="chamada"', 'Promoções que sempre voltam', 'id="grupo"']);
+  emOrdem(p, ['Produtos deste post', 'class="chamada"', 'Mais latas no nosso grupo', 'id="grupo"']);
   for (const h of [s['index.html'], p]) assert.equal(h.split('class="celular"').length, 2, 'o celular do grupo aparece uma vez, no fim');
+});
+
+test('fim do post: ofertas do mesmo tema no lugar das promoções fixas; com menos de duas, voltam as fixas', () => {
+  const x = (n, extra = {}) => ({ ...produto, id: `MLB${n}`, nome: `Lata ${n}`, dias: 20, ...extra });
+  const fixas = [x(7, { nome: 'Fixa 7' }), x(8, { nome: 'Fixa 8' }), x(9, { nome: 'Fixa 9' })];
+  const pagina = (ofertas) => montarSite({ posts: [{ ...post, tema: { nome: 'latas', ofertas } }], fixas })['post-de-teste/index.html'];
+  const h = pagina([x(1), x(2), x(3, { link: 'https://exemplo.com/x' })]);
+  assert.match(h, /Mais latas no nosso grupo/);
+  assert.match(h, /Lata 1.*Lata 2/s);
+  assert.doesNotMatch(h, /Lata 3|Fixa 7/);
+  assert.match(pagina([x(1)]), /Promoções que sempre voltam/);
 });
 
 test('promoções fixas: não repetem produto do post, só com link seguro, e somem se forem menos de três', () => {

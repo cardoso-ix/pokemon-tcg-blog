@@ -130,7 +130,56 @@
           "maiorPreco": 159,
           "imagem": "https://http2.mlstatic.com/D_NQ_NP_2X_903746-MLB120697964497_112026-P.jpg"
         }
-      ]
+      ],
+      "tema": {
+        "nome": "latas",
+        "ofertas": [
+          {
+            "id": "MLB8129742692",
+            "nome": "Display Mini Latas 30 Anos Pokemon Copag Celebração 30 Anos",
+            "link": "https://www.mercadolivre.com.br/p/MLB8129742692",
+            "preco": 759,
+            "vistoEm": "2026-12-29T23:52:08Z",
+            "menorPreco": 759,
+            "maiorPreco": 804,
+            "imagem": "https://http2.mlstatic.com/D_NQ_NP_2X_768135-MLB121669352928_122026-P.jpg",
+            "dias": 4
+          },
+          {
+            "id": "MLB8017587738",
+            "nome": "MINI LATA 30 ANOS",
+            "link": "https://www.mercadolivre.com.br/p/MLB8017587738",
+            "preco": 77,
+            "vistoEm": "2026-12-29T12:52:06Z",
+            "menorPreco": 77,
+            "maiorPreco": 77,
+            "imagem": "https://http2.mlstatic.com/D_NQ_NP_2X_644395-MLB121275774819_112026-P.jpg",
+            "dias": 4
+          },
+          {
+            "id": "MLB23508284",
+            "nome": "Lata Pokémon Potencial Oculto Gallade V Card 31924 - Copag",
+            "link": "https://www.mercadolivre.com.br/p/MLB23508284",
+            "preco": 269,
+            "vistoEm": "2026-12-21T13:04:00Z",
+            "menorPreco": 254,
+            "maiorPreco": 269,
+            "imagem": "https://http2.mlstatic.com/D_NQ_NP_2X_673623-MLA99458625246_112025-P.jpg",
+            "dias": 3
+          },
+          {
+            "id": "MLB5611759671",
+            "nome": "Box Display Pokémon 30 Anos Com 10 Mini Latas Lacrado Copag",
+            "link": "https://www.mercadolivre.com.br/p/MLB5611759671",
+            "preco": 849,
+            "vistoEm": "2026-12-21T12:47:59Z",
+            "menorPreco": 849,
+            "maiorPreco": 899,
+            "imagem": "https://http2.mlstatic.com/D_NQ_NP_2X_713211-MLB122397421451_112026-P.jpg",
+            "dias": 4
+          }
+        ]
+      }
     },
     {
       "slug": "exemplo-blister-triplo-ou-quadruplo",
