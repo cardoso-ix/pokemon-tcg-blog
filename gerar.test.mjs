@@ -125,3 +125,18 @@ test('com poucos posts, a página inicial não repete o fichário', () => {
   assert.ok(!h.includes('Todos os posts'));
   assert.match(h, /class="guias faixa" id="posts"/);
 });
+
+test('preço do momento vem grande, o do grupo embaixo; sem leitura ou pausado, volta o do grupo', () => {
+  const p = { id: 'MLB1', nome: 'Deck X', link: 'https://meli.la/abc', preco: 79, vistoEm: '2026-12-29T12:00:00Z', menorPreco: 69, maiorPreco: 80, ficha: { dificuldade: 'média', fraqueza: 'Sombrio', torneio: true }, dica: { tipo: 'esperar', texto: 'Vale esperar <b>' } };
+  const com = cartao({ ...p, agora: { preco: 115, pausado: false, em: '2026-12-30T02:00:00Z' } });
+  assert.match(com, /<strong>R\$\s115,00<\/strong><span>Mercado Livre, 29\/12 às 23h00/);
+  assert.match(com, /No grupo: <b>R\$\s79,00<\/b> em 29\/12/);
+  assert.match(com, /--pos:100%/);
+  assert.match(com, /class="dica esperar">Vale esperar &#60;b&#62;/);
+  assert.match(com, /Torneio Standard<\/dt><dd>vale/);
+  for (const agora of [null, undefined, { preco: 115, pausado: true, em: '2026-12-30T02:00:00Z' }]) {
+    const sem = cartao({ ...p, agora });
+    assert.match(sem, /<strong>R\$\s79,00<\/strong><span>no grupo em 29\/12/);
+    assert.ok(!sem.includes('class="dica') && !sem.includes('115'));
+  }
+});

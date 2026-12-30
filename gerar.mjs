@@ -50,12 +50,28 @@ export function fotoSegura(url) {
 /** A mesma foto em tamanho grande (1.024 px). */
 const fotoGrande = (url) => fotoSegura(url)?.replace(/-[A-Z]\.(?:jpg|webp|png)$/, '-F.webp') ?? null;
 
-/** Régua do menor ao maior preço em 90 dias, com a posição do preço atual. */
+/** Preço do momento no Mercado Livre, quando o painel conseguiu ler há pouco. */
+const precoAgora = (p) => (p.agora && !p.agora.pausado && p.agora.preco > 0 && p.agora.em ? p.agora : null);
+
+/** Régua do menor ao maior preço dos grupos em 90 dias, com a posição do preço de agora (ou da última oferta). */
 function regua(p) {
-  if (!(p.menorPreco > 0 && p.maiorPreco > p.menorPreco) || p.preco < p.menorPreco || p.preco > p.maiorPreco) return '';
-  const pos = Math.round(((p.preco - p.menorPreco) / (p.maiorPreco - p.menorPreco)) * 100);
+  const agora = precoAgora(p);
+  const preco = agora?.preco ?? p.preco;
+  if (!(p.menorPreco > 0 && p.maiorPreco > p.menorPreco) || (!agora && (preco < p.menorPreco || preco > p.maiorPreco))) return '';
+  const pos = Math.min(100, Math.max(0, Math.round(((preco - p.menorPreco) / (p.maiorPreco - p.menorPreco)) * 100)));
   return `<div class="regua" style="--pos:${pos}%"><span class="trilho"><i></i></span><span class="pontas"><span>Menor ${reais(p.menorPreco)}</span><span>Maior ${reais(p.maiorPreco)}</span></span></div>`;
 }
+
+/** O preço grande é o de agora no Mercado Livre; o do grupo vem embaixo. Sem leitura recente, fica só o do grupo, com a data. */
+function blocoDePreco(p) {
+  const agora = precoAgora(p);
+  if (agora) return `<p class="preco"><strong>${reais(agora.preco)}</strong><span>Mercado Livre, ${diaEHora(agora.em)}</span></p><p class="no-grupo">No grupo: <b>${reais(p.preco)}</b> em ${quando(p.vistoEm, { day: '2-digit', month: '2-digit' })}</p>`;
+  return `<p class="preco"><strong>${reais(p.preco)}</strong><span>no grupo em ${diaEHora(p.vistoEm)}</span></p>${p.agora?.pausado ? '<p class="no-grupo">Anúncio sem estoque agora.</p>' : ''}`;
+}
+const blocoDaDica = (p) => (precoAgora(p) && ['comprar', 'normal', 'esperar'].includes(p.dica?.tipo) ? `<p class="dica ${p.dica.tipo}">${esc(p.dica.texto)}</p>` : '');
+/** Resumo da ficha técnica do deck. */
+const blocoDaFicha = (p) =>
+  p.ficha ? `<dl class="ficha"><div><dt>Dificuldade</dt><dd>${esc(p.ficha.dificuldade)}</dd></div>${p.ficha.fraqueza ? `<div><dt>Fraqueza</dt><dd>${esc(p.ficha.fraqueza)}</dd></div>` : ''}${typeof p.ficha.torneio === 'boolean' ? `<div><dt>Torneio Standard</dt><dd>${p.ficha.torneio ? 'vale' : 'não vale'}</dd></div>` : ''}</dl>` : '';
 
 export function cartao(p) {
   const nome = esc(p.nome ?? 'Produto');
@@ -65,7 +81,7 @@ export function cartao(p) {
   }
   const foto = fotoGrande(p.imagem);
   const menor = p.menorPreco > 0 && p.menorPreco < p.preco ? `<p class="menor">Já saiu por ${reais(p.menorPreco)} no grupo nos últimos 90 dias.</p>` : '';
-  return `<aside class="produto${foto ? ' com-foto' : ''}">${foto ? `<span class="foto"><img src="${esc(foto)}" alt="" width="480" height="480" loading="lazy" referrerpolicy="no-referrer"></span>` : ''}<div class="dados"><h3>${nome}</h3><p class="preco"><strong>${reais(p.preco)}</strong> <span>no grupo em ${diaEHora(p.vistoEm)}</span></p>${regua(p) || menor}<a class="comprar" href="${esc(link)}" rel="sponsored nofollow noopener" target="_blank">Ver preço no Mercado Livre</a></div></aside>`;
+  return `<aside class="produto${foto ? ' com-foto' : ''}">${foto ? `<span class="foto"><img src="${esc(foto)}" alt="" width="480" height="480" loading="lazy" referrerpolicy="no-referrer"></span>` : ''}<div class="dados"><h3>${nome}</h3>${blocoDaFicha(p)}${blocoDePreco(p)}${regua(p) || menor}${blocoDaDica(p)}<a class="comprar" href="${esc(link)}" rel="sponsored nofollow noopener" target="_blank">Ver preço no Mercado Livre</a></div></aside>`;
 }
 
 /** Markdown reduzido: título, lista, negrito e `[[MLB...]]`. O texto é escapado antes: HTML nunca passa. */
@@ -212,8 +228,8 @@ function convite(grupo) {
 /** Cartão de produto da vitrine e das promoções fixas: foto, preço, nome e botão de compra. */
 function cartaoDeCompra(x, detalhe = '') {
   const foto = fotoGrande(x.imagem);
-  const baixo = x.menorPreco > 0 && x.preco <= x.menorPreco && x.maiorPreco > x.menorPreco;
-  return `<li><span class="foto">${foto ? `<img src="${esc(foto)}" alt="" width="480" height="480" loading="lazy" referrerpolicy="no-referrer">` : ''}${baixo ? '<b class="selo">Menor preço em 90 dias no grupo</b>' : ''}</span><p class="preco"><strong>${reais(x.preco)}</strong><span>em ${quando(x.vistoEm, { day: '2-digit', month: '2-digit' })}</span></p><h3>${esc(x.nome)}</h3>${detalhe}<a class="comprar" href="${esc(linkSeguro(x.link))}" rel="sponsored nofollow noopener" target="_blank">Ver no Mercado Livre<span class="so-leitor">: ${esc(x.nome)}</span></a></li>`;
+  const baixo = x.menorPreco > 0 && (precoAgora(x)?.preco ?? x.preco) <= x.menorPreco && x.maiorPreco > x.menorPreco;
+  return `<li><span class="foto">${foto ? `<img src="${esc(foto)}" alt="" width="480" height="480" loading="lazy" referrerpolicy="no-referrer">` : ''}${baixo ? '<b class="selo">Menor preço em 90 dias no grupo</b>' : ''}</span>${blocoDePreco(x)}<h3>${esc(x.nome)}</h3>${blocoDaDica(x)}${detalhe}<a class="comprar" href="${esc(linkSeguro(x.link))}" rel="sponsored nofollow noopener" target="_blank">Ver no Mercado Livre<span class="so-leitor">: ${esc(x.nome)}</span></a></li>`;
 }
 const compravel = (x) => x.preco > 0 && x.vistoEm && linkSeguro(x.link);
 
@@ -233,14 +249,14 @@ function faixaDeOfertas(titulo, sub, lista) {
 function promocoes(fixas, { fora = [], maximo = 8 } = {}) {
   const lista = fixas.filter((x) => compravel(x) && !fora.includes(x.id)).slice(0, maximo);
   if (lista.length < 3) return '';
-  return faixaDeOfertas('Promoções que sempre voltam', 'Os produtos que mais aparecem no nosso grupo, com o último preço que vimos.', lista);
+  return faixaDeOfertas('Promoções que sempre voltam', 'Os produtos que mais aparecem no nosso grupo. O preço muda várias vezes por dia: confira no anúncio.', lista);
 }
 
 /** Fim do post: ofertas do mesmo tipo de produto (post de lata termina com latas). Com menos de duas, entram as promoções fixas. */
 function fimDoPost(p, fixas) {
   const lista = (p.tema?.ofertas ?? []).filter(compravel);
   if (lista.length < 2) return promocoes(fixas, { fora: p.produtos.map((x) => x.id), maximo: 4 });
-  return faixaDeOfertas(`Mais ${esc(p.tema.nome)} no nosso grupo`, 'As ofertas mais recentes, com o último preço que vimos.', lista);
+  return faixaDeOfertas(`Mais ${esc(p.tema.nome)} no nosso grupo`, 'As ofertas mais recentes. O preço muda várias vezes por dia: confira no anúncio.', lista);
 }
 
 /** Convite curto no meio do texto, com um motivo que vem do próprio post. */
