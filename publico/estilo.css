@@ -305,6 +305,8 @@ html.anima .leque .carta{--w:min(18.2vw,17rem,38svh);position:absolute;left:0;to
 .precos .acao{text-align:right}
 .precos .comprar{min-height:40px;padding:0 1rem;font-size:.92rem;white-space:nowrap}
 .precos-nota{margin-top:2rem;color:var(--fraco);font-size:.92rem}
+/* Tela média: o título da coluna quebra a linha, senão o botão passa da borda */
+@media (min-width:821px) and (max-width:1240px){.precos thead th{white-space:normal;vertical-align:bottom}.precos thead th,.precos tbody th,.precos td{padding-inline:.5rem}}
 @media (max-width:820px){
 .precos thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .precos,.precos tbody{display:block}

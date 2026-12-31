@@ -275,7 +275,7 @@ export function semGemeos(lista, vistos = new Set()) {
 
 /** Produtos do post logo no começo. Produto sem oferta recente fica de fora. */
 export function vitrine(p) {
-  const lista = semGemeos(p.produtos.filter(compravel)).slice(0, 8);
+  const lista = semGemeos(p.produtos.filter(compravel)).slice(0, 12);
   if (!lista.length) return '';
   // Dois ou mais: tabela para comparar de uma vez (30/12/2026). A foto grande de cada um continua no texto, no cartão do produto
   if (lista.length > 1) return `<section class="vitrine comparar" aria-labelledby="vitrine"><h2 id="vitrine">Compare os preços</h2><table class="precos">${CABECA_DE_PRECOS}<tbody>${lista.map(linhaDePreco).join('\n')}</tbody></table></section>`;
