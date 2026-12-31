@@ -8,6 +8,7 @@ Site estático, sem dependências. Lê os posts que o dono publicou no painel (`
 - **Coleção nova:** `node blog/booster.mjs "Nome da coleção" frente.png [outra.png ...]` recorta o fundo branco e troca os boosters da abertura (até 4 artes, de frente, em português). Depois, `node blog/social.mjs inicio` refaz a imagem de compartilhamento. Os dados ficam em `colecao.json`.
 - **Ordem da página inicial:** abertura, "Comece por aqui" (3 posts com os assuntos), todos os posts, promoções que sempre voltam e, só no fim, o convite para o grupo.
 - **Ordem do post:** vitrine com foto, preço e link dos produtos; texto, com um convite curto no meio; promoções que sempre voltam; próximos posts; convite para o grupo no fim.
+- **Cartas mais valiosas** (`cartas` em cada post do arquivo do painel): 5 ou 10 cartas da coleção de que o post trata, entre a vitrine e o texto, com o menor e o maior valor. Só aceita foto do `assets.tcgdex.net`; carta sem foto mostra o nome. Ver a Decisão 119.
 - **Promoções que sempre voltam** (`fixas` no arquivo do painel): produtos que saíram nos grupos em 10 dias diferentes ou mais nos últimos 90, vistos há no máximo 7. O link é de afiliado, com a etiqueta do blog. No post, não repete o que ele já mostra.
 - **Convite do fim:** as 5 últimas ofertas dos grupos, em formato de conversa (`grupo` no arquivo do painel). O link de compra fica de fora de propósito.
 - Imagem de compartilhamento: uma por carta, em `publico/social/`. Entrou Pokémon novo em `visual.mjs`? Rode `node blog/social.mjs` no computador.

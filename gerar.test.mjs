@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { cartao, corpoEmHtml, fimDoPost, fotoEm, fotoSegura, linkSeguro, montarSite, paginaDePrecos, produtosComPreco, vitrine } from './gerar.mjs';
+import { cartao, cartasValiosas, corpoEmHtml, fimDoPost, fotoEm, fotoSegura, linkSeguro, montarSite, paginaDePrecos, produtosComPreco, vitrine } from './gerar.mjs';
 import { escolherCartas, POKEMON } from './visual.mjs';
 
 const exemplo = JSON.parse(fs.readFileSync(new URL('./exemplo.json', import.meta.url), 'utf8'));
@@ -69,6 +69,19 @@ test('vitrine: produtos do post vêm antes do texto; sem oferta recente ou link 
   assert.match(v, /R\$\s29,00.*Blister Triplo Reinado Delta/);
   assert.doesNotMatch(v, /Sem oferta|Link estranho/);
   assert.doesNotMatch(paginaDo({ produtos: [] }), /class="vitrine"/);
+});
+
+test('cartas mais valiosas: menor e maior valor antes do texto, foto só do TCGdex, e nada sem dado', () => {
+  const carta = (n, extra = {}) => ({ id: `me05-${n}`, nome: `Carta ${n}`, raridade: 'Ultra Rara', numero: String(n), imagem: `https://assets.tcgdex.net/pt/me/me05/${n}`, minimo: 790, maximo: 1600, ...extra });
+  const cartas = [{ colecao: 'Escuridão Absoluta', da: 'da Escuridão Absoluta', em: '2026-12-31T12:00:00Z', itens: [carta(1), carta(2, { minimo: 340, maximo: 340 }), carta(3, { nome: '<b>x</b>', imagem: 'https://exemplo.com/a' })] }];
+  const h = paginaDo({ cartas });
+  assert.ok(h.indexOf('class="vitrine"') < h.indexOf('class="raras"') && h.indexOf('class="raras"') < h.indexOf('Começo.'));
+  assert.match(h, /As 3 cartas mais valiosas da Escuridão Absoluta/);
+  assert.match(h, /R\$\s790 a R\$\s1\.600/);
+  assert.match(h, /rara-valor">R\$\s340</);
+  assert.match(h, /31\/12\/2026/);
+  assert.doesNotMatch(h, /exemplo\.com\/a|<b>x<\/b>/);
+  for (const vazio of [undefined, [], [{ ...cartas[0], itens: cartas[0].itens.slice(0, 2) }]]) assert.equal(cartasValiosas({ cartas: vazio }), '');
 });
 
 test('convite no meio do texto usa a queda real de preço; sem queda não promete valor', () => {

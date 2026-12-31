@@ -282,6 +282,27 @@ export function vitrine(p) {
   return `<section class="vitrine" aria-labelledby="vitrine"><h2 id="vitrine">Produtos deste post</h2><ul class="cartoes">${lista.map((x) => cartaoDeCompra(x)).join('')}</ul></section>`;
 }
 
+/** Foto de carta, só do servidor de imagens do TCGdex. O painel manda o endereço sem o tamanho. */
+const cartaSegura = (url) => (/^https:\/\/assets\.tcgdex\.net\/[\w./-]+$/.test(String(url ?? '')) ? String(url) : null);
+const semCentavos = (v) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+
+/** As cartas mais valiosas da coleção de que o post trata, com o menor e o maior valor. Quem lê o valor é o painel, uma vez por dia. */
+export function cartasValiosas(p) {
+  return (p.cartas ?? [])
+    .map((c, n) => {
+      const itens = (c.itens ?? []).filter((x) => x.nome && x.minimo > 0 && x.maximo >= x.minimo);
+      if (itens.length < 3 || !c.em) return '';
+      const linhas = itens.map((x) => {
+        const foto = cartaSegura(x.imagem);
+        const valor = x.maximo > x.minimo ? `${semCentavos(x.minimo)} a ${semCentavos(x.maximo)}` : semCentavos(x.minimo);
+        const detalhe = [x.raridade, x.numero ? `nº ${x.numero}` : ''].filter(Boolean).join(', ');
+        return `<li><span class="rara-foto${foto ? '' : ' sem-foto'}">${foto ? `<img src="${esc(foto)}/low.webp" srcset="${esc(foto)}/low.webp 245w, ${esc(foto)}/high.webp 600w" sizes="(max-width:760px) 40vw, 15rem" alt="" width="245" height="337" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<b aria-hidden="true">${esc(x.nome)}</b>`}</span><h3>${esc(x.nome)}</h3><p class="rara-valor">${esc(valor)}</p><p class="rara-tipo">${esc(detalhe)}</p></li>`;
+      });
+      return `<section class="raras" aria-labelledby="raras-${n + 1}"><h2 id="raras-${n + 1}">As ${itens.length} cartas mais valiosas ${esc(c.da ?? `de ${c.colecao}`)}</h2><ol>${linhas.join('')}</ol><p class="raras-nota">De quanto a quanto cada carta é vendida em média nos Estados Unidos e na Europa, com o valor convertido para reais em ${quando(c.em, { day: '2-digit', month: '2-digit', year: 'numeric' })}. No Brasil, em português, o preço pode ser outro. São cartas raras: a maioria dos pacotes não traz nenhuma delas. Fonte: TCGdex, com preços do TCGplayer e do Cardmarket.</p></section>`;
+    })
+    .join('');
+}
+
 function faixaDeOfertas(titulo, sub, lista) {
   const cartoes = lista.map((x) => cartaoDeCompra(x, `<p class="volta">Saiu em ${x.dias} dos últimos 90 dias</p>${regua(x)}`));
   return `<section class="fixas faixa"${CEU.anoitecer}><h2>${titulo}</h2><p class="sub">${sub}</p><ul class="cartoes">${cartoes.join('')}</ul>${temPrecos ? '<p class="ver-precos"><a class="botao vazado" href="/precos/">Ver a tabela de preços</a></p>' : ''}</section>`;
@@ -429,6 +450,7 @@ export function montarSite({ posts, grupo = [], fixas = [], geradoEm = null, tab
       conteudo: `<div class="progresso" aria-hidden="true"></div>
 <article><header class="capa"${luz(c.cor, c.fundo, c.fundo, 1, 0.8, 0.4, 0.12)}><div class="capa-texto"><p class="capa-tipo">${tipo(p)}</p><h1>${esc(p.titulo)}</h1><p class="resumo">${esc(p.resumo)}</p><p class="data">${dia(p.publicadoEm)}, leitura de ${minutos(p)} min. Tem links de afiliado.</p></div>${carta(p, c, { link: false, pressa: true })}</header>
 ${vitrine(p)}
+${cartasValiosas(p)}
 <div class="leitura"${luz(c.cor, '#0d1020', c.fundo, 0.6, 0.9, 1.2, 0.12)}>${partes.length > 1 ? `<nav class="partes" aria-label="Partes do post"><ol>${partes.map((t, n) => `<li><a href="#parte-${n + 1}">${esc(t)}</a></li>`).join('')}</ol></nav>` : ''}
 <div class="texto">
 ${comChamada(corpoEmHtml(p.corpo, p.produtos), chamada(p))}
